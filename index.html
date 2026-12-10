@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
 <title>Mi horario</title>
 <style>
   :root{--bg:#f3f4f8;--card:#fff;--text:#1d2233;--muted:#6b7188;--line:#e3e5ee;--accent:#4f46e5;--bad:#dc2626;--h:56px}
@@ -11,7 +12,7 @@
   header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
   h1{font-size:1.4rem}
   h2{font-size:1rem;margin-bottom:10px}
-  button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer}
+  button{touch-action:manipulation;font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer}
   button:hover{border-color:var(--accent)}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -95,12 +96,53 @@
   .alerta{background:#fef2f2;color:var(--bad);border:1px solid #fecaca;border-radius:8px;padding:10px;font-size:.85rem}
   .check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:.85rem;margin-top:10px}
   .check input{width:auto}
-  @media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none;overflow:visible}}
+  .layout>*,.fin>*,.tarjetas>*{min-width:0}
+  #btnMas,#navMovil{display:none}
+  #acciones{display:flex}
+  dialog{max-height:92vh;overflow:auto}
+  @media(max-width:850px){
+    :root{--h:46px}
+    body{padding:10px 10px calc(78px + env(safe-area-inset-bottom))}
+    h1{font-size:1.15rem}
+    header{margin-bottom:10px}
+    .layout{grid-template-columns:minmax(0,1fr)}
+    aside{position:static;max-height:none;overflow:visible}
+    .panel{padding:10px}
+    .lat-head{margin:-10px -10px 10px;padding:10px}
+    .tabs,#navTop{display:none}
+    #vistaHorario[data-m=cal] aside{display:none}
+    #vistaHorario[data-m=cat] main,#vistaHorario[data-m=op] main{display:none}
+    #vistaHorario[data-m=op] .lat-head{display:none}
+    input,select{font-size:16px;padding:9px 10px}
+    button{min-height:38px}
+    .chip{padding:6px 12px;font-size:.8rem}
+    .grp button,.opcion button{padding:7px 12px;font-size:.8rem;min-height:34px}
+    .cab{padding:11px 10px}
+    .cal{grid-template-columns:40px repeat(6,minmax(84px,1fr));min-width:544px}
+    .horas{position:sticky;left:0;z-index:2;background:var(--card)}
+    .horas span{font-size:.62rem;right:4px}
+    .dia-head{font-size:.78rem}
+    .bloque{font-size:.62rem;padding:3px 4px;left:2px;right:2px}
+    #btnMas{display:inline-block}
+    #acciones{display:none;width:100%}
+    #acciones.abierto{display:flex}
+    #acciones button{flex:1 1 45%}
+    #navMovil{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+    #navMovil button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:1.1rem;padding:4px 2px;border-radius:10px;line-height:1.2}
+    #navMovil button span{font-size:.68rem}
+    #navMovil button.on{background:#eef2ff;color:var(--accent);font-weight:700}
+    #toast{bottom:82px}
+    .total{font-size:1.6rem}
+    .campos{grid-template-columns:1fr 1fr;gap:8px}
+    th,td{padding:6px}
+    dialog{width:94vw;padding:14px}
+    .tres{grid-template-columns:1fr}
+  }
   @media print{
     @page{size:landscape;margin:8mm}
     body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     :root{--h:42px}
-    aside,nav,header .row,#toast{display:none!important}
+    aside,nav,#navMovil,header .row,#toast{display:none!important}
     .panel{break-inside:avoid}
     .layout{display:block}
     .panel{border:none;padding:0}
@@ -112,15 +154,18 @@
   <h1>📅 Mi horario</h1>
   <div class="row">
     <span id="planes" class="row"></span>
-    <button id="limpiar">Vaciar plan</button>
-    <button id="imprimir">Imprimir / PDF</button>
-    <button id="exportar">Guardar respaldo</button>
-    <button id="importar">Cargar respaldo</button>
+    <button id="btnMas">⋯ Más</button>
+    <span id="acciones" class="row">
+      <button id="limpiar">Vaciar plan</button>
+      <button id="imprimir">Imprimir / PDF</button>
+      <button id="exportar">Guardar respaldo</button>
+      <button id="importar">Cargar respaldo</button>
+    </span>
     <input type="file" id="archivo" accept=".json" hidden>
   </div>
 </header>
 
-<nav>
+<nav id="navTop">
   <button id="tabHorario" class="primary">🗓️ Horario</button>
   <button id="tabFinanzas">💰 Finanzas</button>
 </nav>
@@ -191,6 +236,12 @@
   </div>
   <div id="resultados" class="fin"></div>
 </section>
+<div id="navMovil">
+  <button data-v="cal">🗓️<span id="mvCal">Calendario</span></button>
+  <button data-v="cat">🔎<span>Buscar</span></button>
+  <button data-v="op">⭐<span id="mvOp">Opciones</span></button>
+  <button data-v="fin">💰<span>Finanzas</span></button>
+</div>
 <div id="toast"></div>
 
 <dialog id="modal">
@@ -265,7 +316,7 @@ function bloques(o, extra){
     d.style.cssText = `--c:${o.color};top:calc(var(--h)*${(aMin(s.inicio)-INI)/60});height:calc(var(--h)*${(aMin(s.fin)-aMin(s.inicio))/60} - 2px)`;
     d.innerHTML = `<b>${esc(o.nombre)}</b>${esc(s.inicio)}–${esc(s.fin)}<br>${esc([s.salon, o.grupo && 'Gpo ' + o.grupo].filter(Boolean).join(' · '))}`;
     d.title = [o.nombre, o.codigo, o.profe, s.salon].filter(Boolean).join('\n') + '\n(clic para quitar)';
-    d.onclick = () => alternar(o.id);
+    d.onclick = () => { if (matchMedia('(pointer:coarse)').matches && !confirm(`¿Quitar ${o.nombre} del plan?`)) return; alternar(o.id); };
     $('dia' + s.dia).appendChild(d);
   });
 }
@@ -332,6 +383,8 @@ function pintar(){
     $('planes').appendChild(b);
   });
   $('tabOp').textContent = '⭐ Mis opciones (' + estado.opciones.length + ')';
+  $('mvCal').textContent = 'Calendario' + (plan().length ? ' (' + plan().length + ')' : '');
+  $('mvOp').textContent = 'Opciones' + (estado.opciones.length ? ' (' + estado.opciones.length + ')' : '');
   if (!$('vistaCat').hidden) pintarCatalogo();
   pintarFinanzas();
 }
@@ -635,6 +688,7 @@ function alPlan(m, g){
   if (!buscarOp(t.id)) estado.opciones.push(t);
   alternar(t.id);
   if (antes) aviso(`Cambiaste el grupo ${antes.grupo || ''} por ${t.grupo}.`);
+  else if (movil()) aviso('Agregada al calendario ✓');
 }
 
 function resumenSesiones(ss){
@@ -816,6 +870,23 @@ $('btnOfertaRestaurar').onclick = () => {
 CAT = cargarOferta();
 iniciarCatalogo();
 verLateral(true);
+
+const movil = () => matchMedia('(max-width:850px)').matches;
+function irA(v){
+  if (v === 'fin') verVista(true);
+  else {
+    verVista(false);
+    if (v === 'cat') verLateral(true);
+    if (v === 'op') verLateral(false);
+    $('vistaHorario').dataset.m = v;
+  }
+  document.querySelectorAll('#navMovil button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#navMovil button').forEach(b => b.onclick = () => irA(b.dataset.v));
+$('btnMas').onclick = () => $('acciones').classList.toggle('abierto');
+if (movil()){ $('filtros').hidden = true; irA(plan().length ? 'cal' : 'cat'); }
+else $('vistaHorario').dataset.m = 'cal';
 pintar();
 </script>
 </body>
